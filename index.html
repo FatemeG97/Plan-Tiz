@@ -1,0 +1,964 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Routine • Me+</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f4fb;
+      --ink: #1b1729;
+      --teal: #00d2a0;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', 'Vazirmatn', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+    .font-display { font-family: 'Fredoka', 'Plus Jakarta Sans', sans-serif; }
+    .font-fa { font-family: 'Vazirmatn', sans-serif; direction: rtl; }
+
+    .me-header {
+      background: linear-gradient(155deg, #efe7ff 0%, #e1d4ff 58%, #f5f0ff 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .pastel-pink     { background: #ffd6f0; }
+    .pastel-lavender { background: #e6d6ff; }
+    .pastel-mint     { background: #c8f5e8; }
+    .pastel-blue     { background: #d1e8ff; }
+    .pastel-lime     { background: #dcf8b6; }
+    .pastel-yellow   { background: #fff38a; }
+    .pastel-peach    { background: #ffe0c2; }
+
+    .task-card {
+      border-radius: 22px;
+      transition: transform 0.15s ease, opacity 0.2s ease, box-shadow 0.15s ease;
+      box-shadow: 0 2px 10px rgba(45, 29, 82, 0.045);
+      cursor: pointer;
+    }
+    .task-card:active { transform: scale(0.99); }
+    .task-card.is-done { opacity: 0.72; }
+    .task-card.is-done .task-title { text-decoration: line-through; text-decoration-thickness: 2px; }
+
+    .circle-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1.8px solid rgba(27, 23, 41, 0.55);
+      background: rgba(255, 255, 255, 0.45);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.16s ease;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .circle-btn.checked {
+      border-color: var(--teal);
+      background: var(--teal);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(0, 210, 160, 0.35);
+    }
+
+    .emoji-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.62);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.45rem;
+      flex-shrink: 0;
+    }
+
+    .mood-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.68);
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .mood-pill.active {
+      background: #1b1729;
+      color: #fff;
+      border-color: #1b1729;
+      transform: translateY(-1px);
+    }
+
+    .mini-track { height: 5px; border-radius: 999px; background: rgba(27, 23, 41, 0.12); overflow: hidden; }
+    .mini-fill { height: 100%; border-radius: 999px; background: rgba(27, 23, 41, 0.65); transition: width 0.2s ease; }
+    .is-done .mini-fill { background: var(--teal); }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #1b1729;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 60;
+      max-width: 92vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Non-intrusive top reminder banner for WebViews/sandboxes */
+    .reminder-banner {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-140%);
+      width: min(410px, calc(100vw - 24px));
+      background: #1b1729;
+      color: #fff;
+      border-radius: 20px;
+      padding: 12px 14px;
+      box-shadow: 0 16px 38px rgba(27, 23, 41, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      z-index: 70;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reminder-banner.show { transform: translateX(-50%) translateY(0); }
+
+    @keyframes pulseCard {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0, 210, 160, 0); }
+      50% { box-shadow: 0 0 0 6px rgba(0, 210, 160, 0.35); }
+    }
+    .task-card.is-due { animation: pulseCard 1.4s ease-in-out 3; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 18, 43, 0.42);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .swatch { width: 28px; height: 28px; border-radius: 999px; border: 2px solid transparent; cursor: pointer; }
+    .swatch.active { border-color: #1b1729; transform: scale(1.12); }
+  </style>
+</head>
+<body class="flex justify-center">
+  <div class="w-full max-w-md min-h-screen bg-white sm:my-6 sm:rounded-[34px] sm:shadow-2xl overflow-hidden flex flex-col border border-purple-100/80">
+
+    <!-- HEADER -->
+    <header class="me-header px-5 pt-7 pb-5">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h1 class="font-display text-[2rem] leading-tight font-bold text-[#14111f]">My Routine</h1>
+          <div class="mt-1 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-[#9b51e0] text-white text-[11px] font-bold flex items-center justify-center">F</span>
+            <span class="text-sm font-semibold text-[#2d263f]">Fateme Amiri</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button id="subBtn" onclick="toggleSubtitles()" class="font-fa text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-white/80 hover:bg-white text-purple-900 border border-purple-200 transition" title="روشن/خاموش کردن زیرنویس فارسی">زیرنویس: روشن</button>
+          <button id="soundBtn" onclick="toggleSound()" class="text-xs font-bold px-2.5 py-1.5 rounded-full bg-white/80 hover:bg-white text-[#1b1729] border border-purple-200 transition" title="Toggle chime sound">🔊</button>
+          <button id="notifBtn" onclick="handleReminderButton()" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-white/80 hover:bg-white text-purple-900 border border-purple-200 transition" title="Reminders (App/In-App)">App Alert</button>
+          <button onclick="testReminder()" class="text-[11px] font-bold px-2 py-1.5 rounded-full bg-white/80 hover:bg-white text-[#1b1729] border border-purple-200 transition" title="Test reminder">Test</button>
+          <button onclick="document.getElementById('jsonInput').click()" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-white/80 hover:bg-white text-[#1b1729] border border-purple-200 transition" title="Import JSON">JSON</button>
+          <input id="jsonInput" type="file" accept=".json" class="hidden" onchange="importJSON(event)" />
+        </div>
+      </div>
+
+      <!-- DAY NAV -->
+      <div class="mt-4 flex items-center justify-between gap-1.5 bg-white/65 p-1.5 rounded-2xl border border-white/90">
+        <button onclick="changeDay(-1)" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-[#3b3154] hover:bg-white transition">← Prev</button>
+        <button id="dayPill" onclick="goToday()" class="flex-1 text-center px-2.5 py-1.5 rounded-xl bg-[#1b1729] text-white text-xs font-bold truncate transition">Tuesday • 8 Dey</button>
+        <button onclick="changeDay(1)" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-[#3b3154] hover:bg-white transition">Next →</button>
+      </div>
+
+      <!-- MORNING MOOD CHECK-IN -->
+      <div class="mt-3.5 bg-white/70 rounded-2xl p-2.5 border border-white/90">
+        <div class="flex items-center justify-between text-[11px] font-bold text-[#4a425e] mb-1.5 px-0.5">
+          <span>Morning mood</span>
+          <span id="moodLabel" class="text-purple-800">Focused</span>
+        </div>
+        <div id="moodRow" class="flex items-center justify-between gap-1 flex-wrap"></div>
+      </div>
+
+      <!-- PROGRESS -->
+      <div class="mt-3 bg-white/70 rounded-2xl p-3 border border-white/90">
+        <div class="flex items-center justify-between text-xs font-bold text-[#3b3154] mb-1.5">
+          <span id="progressTasks">0/0 done</span>
+          <span id="progressTests" class="text-purple-700">0/0 IQ & tests</span>
+        </div>
+        <div class="w-full h-2.5 bg-purple-100 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full rounded-full transition-all duration-300" style="width:0%;background:linear-gradient(90deg,#8b5cf6 0%,#00d2a0 100%)"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ACTION BAR -->
+    <div class="px-4 pt-3.5 pb-1 flex items-center justify-between gap-2 bg-white">
+      <span id="dayMeta" class="text-xs font-bold text-[#6e6782] truncate">Quran Exam 08:00–10:00 • 3h Tizhooshan</span>
+      <button onclick="openAddModal()" class="text-xs font-bold px-3 py-1.5 rounded-full bg-[#1b1729] text-white hover:bg-[#312a4a] transition">+ Add</button>
+    </div>
+
+    <!-- TASKS -->
+    <main id="taskList" class="px-4 py-3 flex flex-col gap-3 flex-1 bg-white"></main>
+
+    <!-- FOOTER -->
+    <footer class="mt-auto bg-white border-t border-gray-100 px-5 py-4 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-purple-100 flex items-center justify-center border border-purple-200">
+          <svg class="w-5 h-5" viewBox="0 0 36 36" fill="none">
+            <path d="M18 31s-12-7.2-12-16a6.5 6.5 0 0 1 12-3.4A6.5 6.5 0 0 1 30 15c0 8.8-12 16-12 16Z" fill="#c4a2ff" stroke="#1b1729" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="14" cy="16" r="1.4" fill="#1b1729"/>
+            <circle cx="22" cy="16" r="1.4" fill="#1b1729"/>
+            <path d="M14.5 20.5c1 1.6 6 1.6 7 0" stroke="#1b1729" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="font-display text-base font-bold leading-none text-[#1b1729]">Me+</div>
+          <div class="text-[11px] text-[#7e7791] mt-0.5">Shapes a better me</div>
+        </div>
+      </div>
+
+      <button onclick="copyReport()" class="text-xs font-bold px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 transition">Copy Report</button>
+    </footer>
+  </div>
+
+  <!-- MODAL -->
+  <div id="taskModal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="w-full max-w-sm bg-white rounded-[26px] p-5 shadow-2xl border border-purple-100">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="modalTitle" class="font-display text-xl font-bold text-[#1b1729]">Task</h2>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 font-bold">✕</button>
+      </div>
+      <form id="taskForm" class="space-y-3" onsubmit="saveTask(event)">
+        <input type="hidden" id="editId" />
+        <div>
+          <label class="block text-xs font-bold text-[#5c5470] mb-1">Title (English)</label>
+          <input id="fTitle" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-sm font-medium focus:outline-none focus:border-purple-500" />
+        </div>
+        <div>
+          <label class="font-fa block text-xs font-bold text-[#5c5470] mb-1">زیرنویس فارسی (اختیاری)</label>
+          <input id="fFa" type="text" class="font-fa w-full px-3.5 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-sm focus:outline-none focus:border-purple-500" />
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-[#5c5470] mb-1">Time</label>
+            <input id="fTime" type="text" placeholder="06:00~06:10" class="w-full px-2.5 py-2 rounded-xl bg-gray-50 border border-gray-200 text-xs font-medium" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#5c5470] mb-1">Emoji</label>
+            <input id="fEmoji" type="text" value="✨" maxlength="4" class="w-full px-2.5 py-2 rounded-xl bg-gray-50 border border-gray-200 text-xs text-center" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#5c5470] mb-1">Tests</label>
+            <input id="fTarget" type="number" min="0" max="200" value="0" class="w-full px-2.5 py-2 rounded-xl bg-gray-50 border border-gray-200 text-xs font-medium" />
+          </div>
+        </div>
+        <div id="colorPicker" class="flex items-center justify-between gap-1.5 pt-1">
+          <button type="button" class="swatch pastel-pink active" data-color="pastel-pink" onclick="pickColor('pastel-pink')"></button>
+          <button type="button" class="swatch pastel-lavender" data-color="pastel-lavender" onclick="pickColor('pastel-lavender')"></button>
+          <button type="button" class="swatch pastel-mint" data-color="pastel-mint" onclick="pickColor('pastel-mint')"></button>
+          <button type="button" class="swatch pastel-blue" data-color="pastel-blue" onclick="pickColor('pastel-blue')"></button>
+          <button type="button" class="swatch pastel-lime" data-color="pastel-lime" onclick="pickColor('pastel-lime')"></button>
+          <button type="button" class="swatch pastel-yellow" data-color="pastel-yellow" onclick="pickColor('pastel-yellow')"></button>
+  <!-- IN-APP REMINDER BANNER -->
+  <div id="reminderBanner" class="reminder-banner" role="status" aria-live="polite">
+    <div class="w-9 h-9 rounded-2xl bg-purple-500/25 flex items-center justify-center text-lg flex-shrink-0">⏰</div>
+    <div class="flex-1 min-w-0">
+      <div id="reminderTitle" class="text-xs font-extrabold truncate">Task reminder</div>
+      <div id="reminderSub" class="text-[11px] text-purple-200 truncate">In-App mode active</div>
+    </div>
+    <button onclick="dismissReminderBanner()" class="text-xs font-bold px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25">OK</button>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "me_plus_v3_minimal_v1";
+
+    const MOODS = [
+      { id: "focused", emoji: "⚡", label: "Focused" },
+      { id: "calm", emoji: "🌿", label: "Calm" },
+      { id: "sleepy", emoji: "🥱", label: "Sleepy" },
+      { id: "stressed", emoji: "🫧", label: "Stressed" },
+      { id: "energized", emoji: "✨", label: "Energized" }
+    ];
+
+    const LIFE_ROTATION = {
+      breakfast: [
+        { emoji: "🥣", title: "Breakfast & Warm Water", fa: "صبحانه سبک" },
+        { emoji: "🥚", title: "Protein Breakfast & Tea", fa: "صبحانه مقوی" },
+        { emoji: "🍌", title: "Quick Breakfast & Fruit", fa: "صبحانه و میوه" }
+      ],
+      lunch: [
+        { emoji: "🍲", title: "Balanced Lunch", fa: "ناهار متعادل" },
+        { emoji: "🥗", title: "Light Lunch & Hydration", fa: "ناهار سبک" },
+        { emoji: "🍚", title: "Warm Family Lunch", fa: "ناهار گرم" }
+      ],
+      dinner: [
+        { emoji: "🍽️", title: "Light Early Dinner", fa: "شام سبک" },
+        { emoji: "🥣", title: "Warm Soup Dinner", fa: "سوپ سبک" },
+        { emoji: "🥑", title: "Calm Dinner & Tea", fa: "شام و دمنوش" }
+      ],
+      workout: [
+        { emoji: "🤸‍♀️", title: "Mobility & Stretch (15m)", fa: "ورزش کششی" },
+        { emoji: "🚶‍♀️", title: "Indoor Walk & Breath (15m)", fa: "پیاده‌روی سبک" },
+        { emoji: "⚡", title: "Light Cardio Reset (15m)", fa: "ورزش سبک" }
+      ],
+      break: [
+        { emoji: "🌿", title: "Screen-Free Rest (10m)", fa: "استراحت بدون گوشی" },
+        { emoji: "🪟", title: "Fresh Air Break (10m)", fa: "هوای تازه" }
+      ],
+      nap: [
+        { emoji: "😴", title: "Power Nap (20–25m)", fa: "چرت کوتاه" },
+        { emoji: "💤", title: "Refresh Nap (20m)", fa: "چرت ۲۰ دقیقه‌ای" }
+      ],
+      podcast: [
+        { emoji: "🎧", title: "Calm Podcast (15m)", fa: "پادکست آرامش‌بخش" },
+        { emoji: "🎙️", title: "Science Story Audio (15m)", fa: "پادکست علمی کوتاه" }
+      ]
+    };
+
+    function lifeTask(id, key, time, color, offset) {
+      const pool = LIFE_ROTATION[key];
+      const item = pool[Math.abs(offset) % pool.length];
+      return { id, key, time, title: item.title, fa: item.fa, emoji: item.emoji, color, target: 0, progress: 0, done: false };
+    }
+
+    function journalTask(id, time, offset = 0) {
+      const prompts = [
+        "10m Morning Journal: 1 win + 1 fear parked",
+        "10m Morning Journal: 3 lines + today's focus",
+        "10m Morning Journal: mood check + 1 priority"
+      ];
+      return {
+        id,
+        time,
+        title: prompts[Math.abs(offset) % prompts.length],
+        fa: "ژورنال ۱۰ دقیقه‌ای اول صبح",
+        emoji: "✍️",
+        color: "pastel-pink",
+        target: 0,
+        progress: 0,
+        done: false
+      };
+    }
+
+    function buildDefaultWeek() {
+      return [
+        {
+          pill: "Saturday • 5 Dey",
+          meta: "Class 16:00–22:00 • IQ First • 3h Tizhooshan",
+          mood: "focused",
+          tasks: [
+            lifeTask("sat_bf", "breakfast", "05:00~05:20", "pastel-peach", 0),
+            journalTask("sat_j", "05:20~05:30", 0),
+            { id: "sat_iq", time: "05:30~06:15", title: "IQ / Intelligence Tests (First)", fa: "تست هوش (شروع روز)", emoji: "🧠", color: "pastel-yellow", target: 25, progress: 0, done: false },
+            { id: "sat_p", time: "06:25~07:10", title: "Tizhooshan Physics", fa: "فیزیک تیزهوشان", emoji: "⚡", color: "pastel-blue", target: 15, progress: 0, done: false },
+            { id: "sat_m", time: "07:20~08:05", title: "Tizhooshan Math", fa: "ریاضی تیزهوشان", emoji: "📐", color: "pastel-lime", target: 10, progress: 0, done: false },
+            { id: "sat_c", time: "08:15~09:00", title: "Chemistry / Timed Set", fa: "شیمی / زمان‌دار", emoji: "🧪", color: "pastel-peach", target: 10, progress: 0, done: false },
+            { id: "sat_dey", time: "09:20~12:50", title: "Dey: Science 4, Arabic 1, Defense", fa: "برنامه دی", emoji: "📚", color: "pastel-lavender", target: 0, progress: 0, done: false },
+            lifeTask("sat_lu", "lunch", "13:00~14:00", "pastel-peach", 0),
+            lifeTask("sat_nap", "nap", "14:00~14:25", "pastel-lavender", 0),
+            lifeTask("sat_wo", "workout", "14:35~14:50", "pastel-lime", 0),
+            { id: "sat_box", time: "15:00~16:00", title: "Catch-up Timebox (1h)", fa: "جبرانی", emoji: "⏳", color: "pastel-mint", target: 0, progress: 0, done: false },
+            { id: "sat_cls", time: "16:00~22:00", title: "Tizhooshan & Language Classes", fa: "کلاس ۱۶ تا ۲۲", emoji: "🎒", color: "pastel-pink", target: 0, progress: 0, done: false },
+            lifeTask("sat_dn", "dinner", "22:05~22:25", "pastel-blue", 0),
+            lifeTask("sat_pod", "podcast", "22:30~22:45", "pastel-lavender", 0),
+            { id: "sat_slp", time: "22:45~05:45", title: "Sleep (7h target)", fa: "خواب ۷ ساعته", emoji: "🌙", color: "pastel-lavender", target: 0, progress: 0, done: false }
+          ]
+        },
+        {
+          pill: "Sunday • 6 Dey",
+          meta: "Free Morning • IQ First • 3h Tizhooshan",
+          mood: "calm",
+          tasks: [
+            lifeTask("sun_bf", "breakfast", "05:00~05:20", "pastel-peach", 1),
+            journalTask("sun_j", "05:20~05:30", 1),
+            { id: "sun_iq", time: "05:30~06:15", title: "Non-verbal IQ Tests (First)", fa: "تست هوش غیرکلامی", emoji: "🧠", color: "pastel-yellow", target: 30, progress: 0, done: false },
+            { id: "sun_p", time: "06:25~07:10", title: "Tizhooshan Physics", fa: "فیزیک تیزهوشان", emoji: "⚡", color: "pastel-blue", target: 15, progress: 0, done: false },
+            { id: "sun_m", time: "07:20~08:05", title: "Tizhooshan Math", fa: "ریاضی تیزهوشان", emoji: "📐", color: "pastel-lime", target: 15, progress: 0, done: false },
+            { id: "sun_c", time: "08:15~09:00", title: "Chemistry Concepts & Tests", fa: "شیمی", emoji: "🧪", color: "pastel-peach", target: 10, progress: 0, done: false },
+            { id: "sun_dey", time: "09:20~12:50", title: "Dey: Full Science Review (1–7)", fa: "مرور علوم", emoji: "📖", color: "pastel-lavender", target: 0, progress: 0, done: false },
+            lifeTask("sun_lu", "lunch", "13:00~14:00", "pastel-peach", 1),
+            lifeTask("sun_nap", "nap", "14:00~14:25", "pastel-lavender", 1),
+            lifeTask("sun_wo", "workout", "14:35~14:50", "pastel-lime", 1),
+            { id: "sun_box", time: "15:00~16:00", title: "Catch-up Timebox (1h)", fa: "جبرانی", emoji: "⏳", color: "pastel-mint", target: 0, progress: 0, done: false },
+            lifeTask("sun_br", "break", "16:15~16:25", "pastel-mint", 1),
+            lifeTask("sun_dn", "dinner", "19:30~20:00", "pastel-blue", 1),
+            lifeTask("sun_pod", "podcast", "22:15~22:30", "pastel-lavender", 1),
+            { id: "sun_slp", time: "22:30~05:30", title: "Sleep (7h target)", fa: "خواب ۷ ساعته", emoji: "🌙", color: "pastel-pink", target: 0, progress: 0, done: false }
+          ]
+        },
+        {
+          pill: "Monday • 7 Dey",
+          meta: "Science Exam 08:00–10:00 • 3h Tizhooshan",
+          mood: "focused",
+          tasks: [
+            journalTask("mon_j", "05:50~06:00", 2),
+            { id: "mon_rev", time: "06:00~08:00", title: "Final Review: Science Exam", fa: "مرور علوم", emoji: "🔬", color: "pastel-peach", target: 0, progress: 0, done: false },
+            { id: "mon_ex", time: "08:00~10:00", title: "Science Exam", fa: "امتحان علوم", emoji: "📝", color: "pastel-lavender", target: 0, progress: 0, done: false },
+            lifeTask("mon_bf", "breakfast", "10:15~10:45", "pastel-peach", 2),
+            { id: "mon_q", time: "12:00~12:45", title: "Dey: Quran Review (Part 1)", fa: "قرآن پارت ۱", emoji: "📖", color: "pastel-mint", target: 0, progress: 0, done: false },
+            lifeTask("mon_lu", "lunch", "13:00~14:00", "pastel-peach", 2),
+            lifeTask("mon_nap", "nap", "14:00~14:25", "pastel-lavender", 2),
+            lifeTask("mon_wo", "workout", "14:35~14:50", "pastel-lime", 2),
+            { id: "mon_iq", time: "16:50~17:35", title: "IQ / Intelligence Tests (First)", fa: "هوش + تحلیل", emoji: "🧠", color: "pastel-yellow", target: 25, progress: 0, done: false },
+            { id: "mon_p", time: "17:45~18:30", title: "Tizhooshan Physics", fa: "فیزیک", emoji: "⚡", color: "pastel-blue", target: 15, progress: 0, done: false },
+            { id: "mon_m", time: "18:40~19:25", title: "Tizhooshan Math", fa: "ریاضی", emoji: "📐", color: "pastel-lime", target: 15, progress: 0, done: false },
+            lifeTask("mon_dn", "dinner", "19:35~20:05", "pastel-blue", 2),
+            { id: "mon_box", time: "20:30~21:30", title: "Catch-up Timebox (1h)", fa: "جبرانی", emoji: "⏳", color: "pastel-mint", target: 0, progress: 0, done: false },
+            lifeTask("mon_pod", "podcast", "22:10~22:30", "pastel-lavender", 2),
+            { id: "mon_slp", time: "22:30~05:30", title: "Sleep (7h target)", fa: "خواب ۷ ساعته", emoji: "🌙", color: "pastel-lavender", target: 0, progress: 0, done: false }
+          ]
+        },
+        {
+          pill: "Tuesday • 8 Dey",
+          meta: "Quran Exam 08:00–10:00 • IQ First in Tiz",
+          mood: "focused",
+          tasks: [
+            journalTask("tue_j", "05:50~06:00", 0),
+            { id: "tue_rev", time: "06:00~08:00", title: "Final Review: Quran (1–6)", fa: "مرور قرآن", emoji: "📖", color: "pastel-peach", target: 0, progress: 0, done: false },
+            { id: "tue_ex", time: "08:00~10:00", title: "Quran Exam", fa: "امتحان قرآن", emoji: "📝", color: "pastel-lavender", target: 0, progress: 0, done: false },
+            lifeTask("tue_bf", "breakfast", "10:15~10:45", "pastel-peach", 0),
+            { id: "tue_ar", time: "12:00~12:45", title: "Dey: Arabic Lesson 2", fa: "عربی درس ۲", emoji: "📘", color: "pastel-blue", target: 0, progress: 0, done: false },
+            lifeTask("tue_lu", "lunch", "13:00~14:00", "pastel-peach", 0),
+            lifeTask("tue_nap", "nap", "14:00~14:25", "pastel-lavender", 0),
+            lifeTask("tue_wo", "workout", "14:35~14:50", "pastel-lime", 0),
+            lifeTask("tue_br", "break", "16:40~16:50", "pastel-mint", 0),
+            { id: "tue_iq", time: "16:55~17:40", title: "Visual IQ Tests (First)", fa: "هوش تصویری", emoji: "🧠", color: "pastel-yellow", target: 25, progress: 0, done: false },
+            { id: "tue_m", time: "17:50~18:35", title: "Tizhooshan Math", fa: "ریاضی", emoji: "📐", color: "pastel-lime", target: 15, progress: 0, done: false },
+            { id: "tue_p", time: "18:45~19:30", title: "Tizhooshan Physics", fa: "فیزیک", emoji: "⚡", color: "pastel-blue", target: 15, progress: 0, done: false },
+            { id: "tue_c", time: "19:40~20:25", title: "Chemistry / Timed Set", fa: "شیمی / زمان‌دار", emoji: "🧪", color: "pastel-peach", target: 10, progress: 0, done: false },
+            lifeTask("tue_dn", "dinner", "20:25~20:35", "pastel-blue", 0),
+            { id: "tue_box", time: "20:35~21:35", title: "Catch-up Timebox (1h)", fa: "جبرانی", emoji: "⏳", color: "pastel-mint", target: 0, progress: 0, done: false },
+            lifeTask("tue_pod", "podcast", "22:10~22:30", "pastel-lavender", 0),
+            { id: "tue_slp", time: "22:30~05:30", title: "Sleep (7h target)", fa: "خواب ۷ ساعته", emoji: "🌙", color: "pastel-lavender", target: 0, progress: 0, done: false }
+          ]
+        },
+        {
+          pill: "Wednesday • 9 Dey",
+          meta: "Arabic Exam + Class 16:00–22:00",
+          mood: "sleepy",
+          tasks: [
+            journalTask("wed_j", "05:50~06:00", 1),
+            { id: "wed_rev", time: "06:00~08:00", title: "Final Review: Arabic Exam", fa: "مرور عربی", emoji: "📘", color: "pastel-peach", target: 0, progress: 0, done: false },
+            { id: "wed_ex", time: "08:00~10:00", title: "Arabic Exam", fa: "امتحان عربی", emoji: "📝", color: "pastel-lavender", target: 0, progress: 0, done: false },
+            lifeTask("wed_bf", "breakfast", "10:15~10:45", "pastel-peach", 1),
+            { id: "wed_iq", time: "11:30~12:15", title: "IQ Quick Set (First)", fa: "هوش سبک", emoji: "🧠", color: "pastel-yellow", target: 20, progress: 0, done: false },
+            { id: "wed_p", time: "12:20~13:00", title: "Tizhooshan Physics (Light)", fa: "فیزیک سبک", emoji: "⚡", color: "pastel-blue", target: 10, progress: 0, done: false },
+            lifeTask("wed_lu", "lunch", "13:05~13:55", "pastel-peach", 1),
+            lifeTask("wed_nap", "nap", "13:55~14:15", "pastel-lavender", 1),
+            lifeTask("wed_wo", "workout", "14:15~14:30", "pastel-lime", 1),
+            { id: "wed_cls", time: "16:00~22:00", title: "Tizhooshan & Language Classes", fa: "کلاس ۱۶ تا ۲۲", emoji: "🎒", color: "pastel-pink", target: 0, progress: 0, done: false },
+            lifeTask("wed_dn", "dinner", "22:05~22:25", "pastel-blue", 1),
+            lifeTask("wed_pod", "podcast", "22:30~22:45", "pastel-lavender", 1),
+            { id: "wed_slp", time: "22:45~05:45", title: "Sleep (7h target)", fa: "خواب ۷ ساعته", emoji: "🌙", color: "pastel-lavender", target: 0, progress: 0, done: false }
+          ]
+        },
+        {
+          pill: "Thursday • 10 Dey",
+          meta: "Class 16:30–18:00 • IQ First • 3h Tizhooshan",
+          mood: "energized",
+          tasks: [
+            lifeTask("thu_bf", "breakfast", "05:00~05:20", "pastel-peach", 2),
+            journalTask("thu_j", "05:20~05:30", 2),
+            { id: "thu_iq", time: "05:30~06:15", title: "IQ Error Log Review (First)", fa: "مرور غلط‌های هوش", emoji: "🧠", color: "pastel-yellow", target: 25, progress: 0, done: false },
+            { id: "thu_p", time: "06:25~07:10", title: "Tizhooshan Physics", fa: "فیزیک", emoji: "⚡", color: "pastel-blue", target: 15, progress: 0, done: false },
+            { id: "thu_m", time: "07:20~08:05", title: "Timed Math Practice", fa: "ریاضی زمان‌دار", emoji: "📐", color: "pastel-lime", target: 15, progress: 0, done: false },
+            { id: "thu_dey", time: "09:20~12:50", title: "Dey: Math 2 & 4, Social 2", fa: "برنامه دی", emoji: "📖", color: "pastel-peach", target: 0, progress: 0, done: false },
+            lifeTask("thu_lu", "lunch", "13:00~14:00", "pastel-peach", 2),
+            lifeTask("thu_nap", "nap", "14:00~14:25", "pastel-lavender", 2),
+            lifeTask("thu_wo", "workout", "14:35~14:50", "pastel-lime", 2),
+            { id: "thu_box", time: "15:00~16:00", title: "Catch-up Timebox (1h)", fa: "جبرانی", emoji: "⏳", color: "pastel-mint", target: 0, progress: 0, done: false },
+            { id: "thu_cls", time: "16:30~18:00", title: "Tizhooshan Class", fa: "کلاس تیزهوشان", emoji: "🏫", color: "pastel-pink", target: 0, progress: 0, done: false },
+            lifeTask("thu_dn", "dinner", "19:30~20:00", "pastel-blue", 2),
+            lifeTask("thu_pod", "podcast", "22:10~22:30", "pastel-lavender", 2),
+            { id: "thu_slp", time: "22:30~05:30", title: "Sleep (7h target)", fa: "خواب ۷ ساعته", emoji: "🌙", color: "pastel-lavender", target: 0, progress: 0, done: false }
+          ]
+        },
+        {
+          pill: "Friday • 11 Dey",
+          meta: "Mock Exam • IQ First • Weekly Review",
+          mood: "calm",
+          tasks: [
+            lifeTask("fri_bf", "breakfast", "05:00~05:20", "pastel-peach", 0),
+            journalTask("fri_j", "05:20~05:30", 0),
+            { id: "fri_iq", time: "05:30~06:15", title: "Timed IQ Mini-Mock (First)", fa: "آزمونک هوش", emoji: "🧠", color: "pastel-yellow", target: 30, progress: 0, done: false },
+            { id: "fri_a", time: "06:25~07:10", title: "Academic Mini-Mock", fa: "آزمونک تحصیلی", emoji: "🎯", color: "pastel-lavender", target: 20, progress: 0, done: false },
+            { id: "fri_p", time: "07:20~08:05", title: "Physics Error Log", fa: "تحلیل فیزیک", emoji: "⚡", color: "pastel-blue", target: 0, progress: 0, done: false },
+            { id: "fri_m", time: "08:15~09:00", title: "Math Error Log", fa: "تحلیل ریاضی", emoji: "📐", color: "pastel-lime", target: 0, progress: 0, done: false },
+            { id: "fri_dey", time: "09:20~12:50", title: "Dey: Math 1 & 3, Farsi, Social", fa: "برنامه دی", emoji: "📚", color: "pastel-peach", target: 0, progress: 0, done: false },
+            lifeTask("fri_lu", "lunch", "13:00~14:00", "pastel-peach", 0),
+            lifeTask("fri_nap", "nap", "14:00~14:30", "pastel-lavender", 0),
+            lifeTask("fri_wo", "workout", "15:00~15:20", "pastel-lime", 0),
+            lifeTask("fri_dn", "dinner", "19:30~20:00", "pastel-blue", 0),
+            lifeTask("fri_pod", "podcast", "22:15~22:45", "pastel-lavender", 0),
+            { id: "fri_slp", time: "22:45~05:45", title: "Sleep (7h target)", fa: "خواب ۷ ساعته", emoji: "🌙", color: "pastel-pink", target: 0, progress: 0, done: false }
+          ]
+        }
+      ];
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.days) && parsed.days.length === 7) {
+            return {
+              subtitles: parsed.subtitles !== undefined ? !!parsed.subtitles : true,
+              remindersEnabled: parsed.remindersEnabled !== undefined ? !!parsed.remindersEnabled : true,
+              sound: parsed.sound !== undefined ? !!parsed.sound : true,
+              currentDayIdx: Number.isInteger(parsed.currentDayIdx) ? parsed.currentDayIdx : 3,
+              notified: parsed.notified || {},
+              days: parsed.days
+            };
+          }
+        }
+      } catch (e) {}
+      return { currentDayIdx: 3, subtitles: true, remindersEnabled: true, sound: true, notified: {}, days: buildDefaultWeek() };
+    }
+
+    let state = loadState();
+    let selectedColor = "pastel-pink";
+    let audioCtx = null;
+    let dueTaskId = null;
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+
+    // Subtle PWA manifest injection (best-effort, never throws)
+    (function setupManifest() {
+      try {
+        const manifest = {
+          name: "My Routine • Me+",
+          short_name: "Me+ Routine",
+          display: "standalone",
+          background_color: "#f6f4fb",
+          theme_color: "#e1d4ff"
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+        const link = document.createElement("link");
+        link.rel = "manifest";
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (e) {}
+    })();
+
+    function toggleSubtitles() {
+      state.subtitles = !state.subtitles;
+      saveState();
+      render();
+      toast(state.subtitles ? "زیرنویس فارسی روشن شد" : "زیرنویس فارسی خاموش شد");
+    }
+
+    // Web Audio API pleasant chime
+    function playChime(kind = "done") {
+      if (!state.sound) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        const now = audioCtx.currentTime;
+        const notes = kind === "reminder" ? [659.25, 783.99, 659.25] : kind === "goal" ? [523.25, 659.25, 783.99, 1046.5] : [587.33, 880];
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + i * 0.09);
+          gain.gain.setValueAtTime(0.001, now + i * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.11, now + i * 0.09 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.09 + 0.28);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.09);
+          osc.stop(now + i * 0.09 + 0.3);
+        });
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      state.sound = !state.sound;
+      saveState();
+      renderHeaderControls();
+      toast(state.sound ? "Chime sound ON" : "Muted");
+    }
+
+    function canUseSystemNotifications() {
+      const isSecure = window.isSecureContext || location.protocol === "https:" || location.hostname === "localhost";
+      const isEmbedded = window.self !== window.top;
+      return ("Notification" in window) && isSecure && !isEmbedded;
+    }
+
+    function showReminderBanner(title, sub, taskId = null) {
+      dueTaskId = taskId;
+      document.getElementById("reminderTitle").textContent = title;
+      document.getElementById("reminderSub").textContent = sub;
+      document.getElementById("reminderBanner").classList.add("show");
+      playChime("reminder");
+      render();
+      clearTimeout(showReminderBanner._t);
+      showReminderBanner._t = setTimeout(dismissReminderBanner, 7000);
+    }
+
+    function dismissReminderBanner() {
+      document.getElementById("reminderBanner").classList.remove("show");
+      dueTaskId = null;
+      render();
+    }
+
+    function handleReminderButton() {
+      if (!state.remindersEnabled) {
+        state.remindersEnabled = true;
+        saveState();
+        renderHeaderControls();
+        toast("یادآور داخل برنامه فعال شد (App Alert)");
+        return;
+      }
+
+      if (canUseSystemNotifications()) {
+        try {
+          if (Notification.permission === "granted") {
+            state.remindersEnabled = false;
+            saveState();
+            renderHeaderControls();
+            toast("Reminders paused");
+            return;
+          }
+          Notification.requestPermission().then(perm => {
+            renderHeaderControls();
+            if (perm === "granted") {
+              toast("System notifications enabled!");
+            } else {
+              toast("نوتیف مرورگر بسته است؛ یادآور داخل برنامه فعاله");
+            }
+          }).catch(() => {
+            toast("نوتیف فقط در اپ/HTTPS فعاله؛ یادآور داخل برنامه فعاله");
+          });
+          return;
+        } catch (e) {}
+      }
+
+      toast("نوتیف سیستمی فقط در اپ/HTTPS فعاله • حالت داخل‌برنامه‌ای فعاله");
+      renderHeaderControls();
+    }
+
+    function testReminder() {
+      const day = state.days[state.currentDayIdx];
+      const next = day.tasks.find(t => !t.done) || day.tasks[0];
+      const title = next ? next.title : "Morning Journal";
+      const sub = `${next?.time || "Now"} • In-App alert + chime`;
+      if (canUseSystemNotifications() && Notification.permission === "granted") {
+        try { new Notification(title, { body: sub }); } catch (e) {}
+      }
+      showReminderBanner(title, sub, next?.id || null);
+    }
+
+    function checkScheduledReminders() {
+      if (!state.remindersEnabled) return;
+      const now = new Date();
+      const nowStr = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+      const dayIdx = (now.getDay() + 1) % 7;
+      const day = state.days[dayIdx];
+      if (!day) return;
+      day.tasks.forEach(t => {
+        if (t.done || !t.time) return;
+        const start = t.time.split("~")[0]?.trim();
+        const key = `${dayIdx}_${t.id}_${nowStr}`;
+        if (start === nowStr && !state.notified[key]) {
+          state.notified[key] = true;
+          saveState();
+          if (canUseSystemNotifications() && Notification.permission === "granted") {
+            try { new Notification(t.title, { body: t.time }); } catch (e) {}
+          }
+          showReminderBanner(t.title, `${t.time} • Reminder`, t.id);
+        }
+      });
+    }
+
+    function renderHeaderControls() {
+      const subBtn = document.getElementById("subBtn");
+      subBtn.textContent = state.subtitles ? "زیرنویس: روشن" : "زیرنویس: خاموش";
+      subBtn.classList.toggle("bg-[#1b1729]", !state.subtitles);
+      subBtn.classList.toggle("text-white", !state.subtitles);
+
+      document.getElementById("soundBtn").textContent = state.sound ? "🔊" : "🔇";
+
+      const nBtn = document.getElementById("notifBtn");
+      if (!state.remindersEnabled) {
+        nBtn.textContent = "Off";
+      } else if (canUseSystemNotifications() && Notification.permission === "granted") {
+        nBtn.textContent = "Push ✓";
+      } else {
+        nBtn.textContent = "App Alert";
+      }
+    }
+
+    function setMood(moodId) {
+      state.days[state.currentDayIdx].mood = moodId;
+      saveState();
+      renderMood();
+      playChime("done");
+    }
+
+    function renderMood() {
+      const day = state.days[state.currentDayIdx];
+      const current = day.mood || "focused";
+      const activeObj = MOODS.find(m => m.id === current) || MOODS[0];
+      document.getElementById("moodLabel").textContent = `${activeObj.emoji} ${activeObj.label}`;
+      document.getElementById("moodRow").innerHTML = MOODS.map(m => `
+        <button type="button" onclick="setMood('${m.id}')" class="mood-pill ${current === m.id ? "active" : ""}">
+          <span>${m.emoji}</span><span>${m.label}</span>
+        </button>
+      `).join("");
+    }
+
+    function changeDay(delta) {
+      state.currentDayIdx = (state.currentDayIdx + delta + 7) % 7;
+      saveState();
+      render();
+    }
+
+    function goToday() {
+      state.currentDayIdx = (new Date().getDay() + 1) % 7;
+      saveState();
+      render();
+    }
+
+    function toggleDone(id) {
+      const day = state.days[state.currentDayIdx];
+      const t = day.tasks.find(x => x.id === id);
+      if (!t) return;
+      t.done = !t.done;
+      if (t.target > 0) t.progress = t.done ? t.target : 0;
+      if (t.done) playChime("done");
+      saveState();
+      render();
+    }
+
+    function incGoal(id, e) {
+      e.stopPropagation();
+      const day = state.days[state.currentDayIdx];
+      const t = day.tasks.find(x => x.id === id);
+      if (!t || t.target <= 0) return;
+      if (t.progress < t.target) {
+        t.progress += 1;
+        if (t.progress >= t.target) {
+          t.done = true;
+          playChime("goal");
+          toast(`🎉 ${t.target}/${t.target} complete`);
+        } else {
+          playChime("done");
+        }
+      } else {
+        t.progress = 0;
+        t.done = false;
+      }
+      saveState();
+      render();
+    }
+
+    function render() {
+      const day = state.days[state.currentDayIdx];
+      document.getElementById("dayPill").textContent = day.pill;
+      document.getElementById("dayMeta").textContent = day.meta || "";
+      renderHeaderControls();
+      renderMood();
+
+      let done = 0, tDone = 0, tTarget = 0;
+      day.tasks.forEach(t => {
+        if (t.done) done++;
+        if (t.target > 0) { tDone += Math.min(t.progress || 0, t.target); tTarget += t.target; }
+      });
+      const pct = day.tasks.length ? Math.round((done / day.tasks.length) * 100) : 0;
+      document.getElementById("progressTasks").textContent = `${done}/${day.tasks.length} done`;
+      document.getElementById("progressTests").textContent = `${tDone}/${tTarget} tests`;
+      document.getElementById("progressBar").style.width = `${pct}%`;
+
+      document.getElementById("taskList").innerHTML = day.tasks.map(t => {
+        const isGoal = t.target > 0;
+        const gPct = isGoal ? Math.min(100, Math.round(((t.progress || 0) / t.target) * 100)) : 0;
+        const top = isGoal ? `Goal: ${t.progress || 0}/${t.target} • ${t.time || ""}` : (t.time || "Anytime");
+        const dueCls = dueTaskId === t.id ? "is-due" : "";
+        return `
+          <div class="task-card ${esc(t.color)} ${t.done ? "is-done" : ""} ${dueCls} px-3.5 py-3 flex items-center gap-3" onclick="openEditModal('${esc(t.id)}')">
+            <div class="emoji-box">${esc(t.emoji || "✨")}</div>
+            <div class="flex-1 min-w-0">
+              <div class="text-[11px] font-semibold text-[#3c344f]/90 truncate">${esc(top)}</div>
+              <div class="task-title text-[14.5px] font-bold text-[#14111f] leading-snug mt-0.5">${esc(t.title)}</div>
+              ${(state.subtitles && t.fa) ? `<div class="font-fa text-[11px] text-[#453a5c]/80 text-left truncate mt-0.5">${esc(t.fa)}</div>` : ""}
+              ${isGoal ? `<div class="mini-track mt-2 max-w-[180px]"><div class="mini-fill" style="width:${gPct}%"></div></div>` : ""}
+            </div>
+            <div class="flex-shrink-0">
+              ${isGoal
+                ? `<button type="button" onclick="incGoal('${esc(t.id)}', event)" class="circle-btn ${t.done ? "checked" : ""}">${t.done ? "✓" : "+"}</button>`
+                : `<button type="button" onclick="event.stopPropagation(); toggleDone('${esc(t.id)}')" class="circle-btn ${t.done ? "checked" : ""}">${t.done ? "✓" : ""}</button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function pickColor(c) {
+      selectedColor = c;
+      document.querySelectorAll("#colorPicker .swatch").forEach(b => b.classList.toggle("active", b.dataset.color === c));
+    }
+
+    function openAddModal() {
+      document.getElementById("modalTitle").textContent = "Add Task";
+      document.getElementById("editId").value = "";
+      document.getElementById("fTitle").value = "";
+      document.getElementById("fFa").value = "";
+      document.getElementById("fTime").value = "";
+      document.getElementById("fEmoji").value = "✨";
+      document.getElementById("fTarget").value = "0";
+      document.getElementById("delBtn").classList.add("hidden");
+      pickColor("pastel-mint");
+      document.getElementById("taskModal").classList.add("open");
+    }
+
+    function openEditModal(id) {
+      const t = state.days[state.currentDayIdx].tasks.find(x => x.id === id);
+      if (!t) return;
+      document.getElementById("modalTitle").textContent = "Edit Task";
+      document.getElementById("editId").value = t.id;
+      document.getElementById("fTitle").value = t.title;
+      document.getElementById("fFa").value = t.fa || "";
+      document.getElementById("fTime").value = t.time || "";
+      document.getElementById("fEmoji").value = t.emoji || "✨";
+      document.getElementById("fTarget").value = t.target || 0;
+      document.getElementById("delBtn").classList.remove("hidden");
+      pickColor(t.color || "pastel-pink");
+      document.getElementById("taskModal").classList.add("open");
+    }
+
+    function closeModal() { document.getElementById("taskModal").classList.remove("open"); }
+
+    function saveTask(e) {
+      e.preventDefault();
+      const day = state.days[state.currentDayIdx];
+      const id = document.getElementById("editId").value;
+      const title = document.getElementById("fTitle").value.trim();
+      if (!title) return;
+      const fa = document.getElementById("fFa").value.trim();
+      const time = document.getElementById("fTime").value.trim();
+      const emoji = document.getElementById("fEmoji").value.trim() || "✨";
+      const target = Math.max(0, parseInt(document.getElementById("fTarget").value, 10) || 0);
+
+      if (id) {
+        const t = day.tasks.find(x => x.id === id);
+        if (t) {
+          Object.assign(t, { title, fa, time, emoji, color: selectedColor, target });
+          t.progress = target ? Math.min(t.progress || 0, target) : 0;
+          t.done = target ? t.progress >= target : t.done;
+        }
+      } else {
+        day.tasks.push({ id: "t_" + Date.now(), title, fa, time, emoji, color: selectedColor, target, progress: 0, done: false });
+      }
+      saveState(); render(); closeModal(); playChime("done");
+    }
+
+    function deleteTask() {
+      const id = document.getElementById("editId").value;
+      const day = state.days[state.currentDayIdx];
+      day.tasks = day.tasks.filter(x => x.id !== id);
+      saveState(); render(); closeModal();
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const data = JSON.parse(r.result);
+          if (!Array.isArray(data.rows) || data.rows.length !== 7) return toast("Invalid JSON");
+          data.rows.forEach((row, i) => {
+            const total = (Number(row.eduT) || 0) + (Number(row.timeT) || 0);
+            const iqTarget = total ? Math.max(15, Math.round(total * 0.5)) : 25;
+            state.days[i].pill = row.dayLabel || state.days[i].pill;
+            state.days[i].tasks = [
+              lifeTask(`imp_${i}_bf`, "breakfast", "05:00~05:20", "pastel-peach", i),
+              journalTask(`imp_${i}_j`, "05:20~05:30", i),
+              { id: `imp_${i}_iq`, time: "05:30~06:15", title: "IQ / Intelligence Tests (First)", fa: "تست هوش", emoji: "🧠", color: "pastel-yellow", target: iqTarget, progress: 0, done: false },
+              { id: `imp_${i}_a`, time: "06:25~08:45", title: "Physics, Math & Chemistry", fa: "تحصیلی تیزهوشان", emoji: "⚡", color: "pastel-blue", target: Math.max(0, total - iqTarget), progress: 0, done: false },
+              { id: `imp_${i}_ex`, time: "09:20~12:50", title: "School / Dey Exam Plan", fa: "برنامه دی", emoji: "📚", color: "pastel-lavender", target: 0, progress: 0, done: false },
+              lifeTask(`imp_${i}_lu`, "lunch", "13:00~14:00", "pastel-peach", i),
+              lifeTask(`imp_${i}_nap`, "nap", "14:00~14:25", "pastel-lavender", i),
+              lifeTask(`imp_${i}_wo`, "workout", "14:35~14:50", "pastel-lime", i),
+              lifeTask(`imp_${i}_dn`, "dinner", "19:30~20:00", "pastel-blue", i),
+              lifeTask(`imp_${i}_pod`, "podcast", "22:10~22:30", "pastel-lavender", i),
+              { id: `imp_${i}_slp`, time: row.sleep || "22:30~05:30", title: "Sleep (7h target)", fa: "خواب ۷ ساعته", emoji: "🌙", color: "pastel-pink", target: 0, progress: 0, done: false }
+            ];
+          });
+          saveState(); render(); toast("Imported 7 days");
+        } catch (err) { toast("JSON error"); }
+      };
+      r.readAsText(file);
+      e.target.value = "";
+    }
+
+    function copyReport() {
+      const day = state.days[state.currentDayIdx];
+      const mood = MOODS.find(m => m.id === day.mood)?.emoji || "⚡";
+      const done = day.tasks.filter(t => t.done).length;
+      const lines = [`${mood} ${day.pill} — ${done}/${day.tasks.length} done`, ...day.tasks.map(t => `${t.done ? "✅" : "⬜"} ${t.title}`)].join("\n");
+      const ta = document.createElement("textarea");
+      ta.value = lines;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      toast("Copied!");
+    }
+
+    render();
+    setInterval(checkScheduledReminders, 30000);
+  </script>
+</body>
+</html>
+```
